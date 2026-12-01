@@ -59,14 +59,14 @@ test('Alles erfüllt: Extras (kurz Schwimmen, mittel freier Lauf, lang Rad)', ()
 });
 
 test('Rennwoche: Marathon nur am Renntag', () => {
-  assert.notEqual(suggest(w31, [], '2027-05-20').long.run?.t, 'race');
+  assert.notEqual(suggest(w31, [], '2027-05-20').long?.run?.t, 'race');
   assert.equal(suggest(w31, [], '2027-05-23').long.run.t, 'race');
-  assert.notEqual(suggest(w31, [], '2027-06-01').long.run?.t, 'race');
+  assert.notEqual(suggest(w31, [], '2027-06-01').long?.run?.t, 'race');
 });
 
 test('Tag vor dem Rennen: keine Qualität, kein Gym', () => {
   const s = suggest(w31, [], '2027-05-22');
-  for (const x of [s.short, s.medium, s.long]) {
+  for (const x of [s.short, s.medium, s.long].filter(Boolean)) {
     assert.notEqual(what(x), 'run:quality');
     assert.ok(x.kind === 'run' || x.item.sport !== 'gym');
   }
@@ -85,4 +85,28 @@ test('restWarning: mehr offene Läufe als Resttage', () => {
   assert.equal(restWarning(w7, [], '2026-12-06'), true);
   assert.equal(restWarning(w7, [], '2026-12-02'), false);
   assert.equal(restWarning(w31, [], '2027-05-23'), false);
+});
+
+test('Rennwoche: keine harten Extras, Renntag nur das Rennen', () => {
+  const mon = suggest(w31, [], '2027-05-20');
+  assert.equal(mon.long, null);
+  assert.equal(what(mon.medium), 'run:quality');
+  assert.equal(what(mon.short), 'run:easy');
+  const pre = suggest(w31, [], '2027-05-22');
+  assert.equal(pre.medium, null);
+  assert.equal(pre.long, null);
+  const race = suggest(w31, [], '2027-05-23');
+  assert.equal(race.short, null);
+  assert.equal(race.medium, null);
+  assert.equal(race.long.run.t, 'race');
+});
+
+test('Testwoche und Taper: Gym-Vorschlag nie Beine', () => {
+  for (const n of [20, 29, 30]) {
+    const runsDone = plan[n - 1].runs.map((r, i) => e(`r${i}`, n, '2027-01-01', 'run', { role: r.role }));
+    const s = suggest(plan[n - 1], runsDone, '2027-03-10');
+    const gym = [s.short, s.medium, s.long].find(x => x?.item?.sport === 'gym');
+    assert.ok(gym, `Woche ${n}`);
+    assert.notEqual(gym.item.focus, 'legs', `Woche ${n}`);
+  }
 });

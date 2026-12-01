@@ -109,6 +109,7 @@ export function weeks() {
       ...w,
       start: START + i * 7 * DAY,
       end: START + (i * 7 + 6) * DAY,
+      noLegs: [20, 29, 30, 31].includes(n), // Testwoche + Taper: kein Beintraining vorschlagen
       km: Math.round(w.runs.reduce((s, x) => s + x.km, 0) * 10) / 10,
       runs: w.runs.map(x => ({ ...x, id: `w${n}-${x.role}` })),
     };

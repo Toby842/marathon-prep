@@ -13,9 +13,15 @@ const handlers = {};
 const el = name => ({
   innerHTML: '', open: false, dataset: {},
   addEventListener: (type, fn) => { handlers[`${name}:${type}`] = fn; },
-  querySelector: sel => (sel === '#pace-live' ? null : { addEventListener: () => {}, dataset: {} }),
+  querySelector: sel => (sel === '#pace-live' ? null : form),
   showModal() { this.open = true; }, close() { this.open = false; },
+  getBoundingClientRect: () => ({ left: 0, right: 390, top: 300, bottom: 844 }),
 });
+// Formular-Stub: fängt den Submit-Handler, FormData liest aus form.data.
+const form = { data: {}, dataset: {}, addEventListener: (type, fn) => { handlers[`form:${type}`] = fn; } };
+globalThis.FormData = class { constructor(f) { this.f = f; } get(k) { return this.f.data[k] ?? null; } };
+const submit = data => { form.data = data; handlers['form:submit']({ preventDefault() {}, target: form }); };
+const saved = () => JSON.parse(mem.get('marathon-prep-v2'));
 const view = el('view');
 const sheet = el('sheet');
 const tabs = el('tabs');
@@ -74,4 +80,47 @@ test('Statistik mit Gewichten zeichnet die Kurve', () => {
   assert.ok(s);
   handlers['tabs:click']({ target: { closest: () => ({ dataset: { tab: 'stats' }, classList: { contains: () => false } }) } });
   assert.match(view.innerHTML, /Trag dein Gewicht/);
+});
+
+test('Dialog schließt nur bei Tipp außerhalb, nicht im eigenen Rand', () => {
+  click('view', { act: 'weight' });
+  handlers['sheet:click']({ target: sheet, clientX: 8, clientY: 600, closest: () => null });
+  assert.equal(sheet.open, true);
+  handlers['sheet:click']({ target: sheet, clientX: 200, clientY: 100, closest: () => null });
+  assert.equal(sheet.open, false);
+});
+
+test('Langer Lauf unter 75 % wird nach Rückfrage zum Extra-Lauf (W7 hat keinen lockeren Baustein)', () => {
+  click('view', { pick: JSON.stringify({ week: 7, sport: 'run', role: 'long' }) });
+  submit({ date: '2026-12-01', km: '6,5', min: '40', sec: '0', note: '' });
+  const e = saved().entries.find(x => x.date === '2026-12-01' && x.sport === 'run');
+  assert.equal(e.role, 'extra');
+  assert.equal(e.km, 6.5);
+  assert.equal(e.sec, 2400);
+  assert.equal(e.week, 7);
+});
+
+test('Gym speichern, beim nächsten Mal Gewichte vorausgefüllt', () => {
+  click('view', { pick: JSON.stringify({ week: 7, sport: 'gym', length: 'short', focus: 'legs' }) });
+  submit({ date: '2026-12-02', min: '35', kg0: '62,5', reps0: '8', kg1: '', reps1: '', kg2: '80', reps2: '12', feel: '3', note: 'gut' });
+  const g = saved().entries.find(x => x.sport === 'gym');
+  assert.deepEqual(g.sets, [{ ex: 'Kniebeuge', kg: 62.5, reps: 8 }, { ex: 'Beinpresse', kg: 80, reps: 12 }]);
+  assert.equal(g.focus, 'legs');
+  assert.equal(g.ref, 'gym:short');
+  assert.equal(g.feel, 3);
+  click('view', { pick: JSON.stringify({ week: 8, sport: 'gym', length: 'medium', focus: 'legs' }) });
+  assert.match(sheet.innerHTML, /name="kg0"[^>]*value="62,5"/);
+  assert.match(sheet.innerHTML, /name="reps0"[^>]*value="8"/);
+});
+
+test('Gewicht mit Komma speichern', () => {
+  click('view', { act: 'weight' });
+  submit({ date: '2026-12-01', kg: '72,5' });
+  assert.deepEqual(saved().weights, [{ date: '2026-12-01', kg: 72.5 }]);
+});
+
+test('Einstellungen speichern, leeres Startgewicht = null', () => {
+  const f = { id: 'settings-form', hm: { value: '1:43:00' }, goal: { value: '3:29:30' }, startWeight: { value: '' }, gainTarget: { value: '5' } };
+  handlers['view:submit']({ target: f, preventDefault() {} });
+  assert.deepEqual(saved().settings, { hm: 6180, goal: 12570, startWeight: null, gainTarget: 5 });
 });

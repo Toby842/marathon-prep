@@ -32,7 +32,9 @@ export function suggest(week, entries, today) {
   const open = role => week.runs.find(r => r.role === role && !status.slots[role]);
 
   const out = { short: null, medium: null, long: null };
+  const raceWeek = week.runs.some(r => r.t === 'race');
   const longRun = open('long');
+  if (longRun?.t === 'race' && today === RACE_ISO) return { ...out, long: { kind: 'run', run: longRun } };
   if (longRun && !hard && (longRun.t !== 'race' || today === RACE_ISO)) out.long = { kind: 'run', run: longRun };
   const quality = open('quality');
   if (quality && !hard && !preRace) out.medium = { kind: 'run', run: quality };
@@ -41,7 +43,7 @@ export function suggest(week, entries, today) {
 
   // Warteschlange aus offenen Zählern: erst Gym, dann Cardio (je höchstens einmal pro Tag).
   const queue = [];
-  if (!preRace && status.gym.done < status.gym.target) queue.push(len => catalogItem('gym', len, nextGymFocus(entries, hard)));
+  if (!preRace && status.gym.done < status.gym.target) queue.push(len => catalogItem('gym', len, nextGymFocus(entries, hard || week.noLegs)));
   if (status.cardio.done < status.cardio.target) {
     const lastCardio = entries.filter(e => e.sport === 'bike' || e.sport === 'swim').sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     const sport = lastCardio?.sport === 'bike' ? 'swim' : 'bike';
@@ -57,6 +59,7 @@ export function suggest(week, entries, today) {
       out[len] = { kind: 'cat', item };
       continue;
     }
+    if (raceWeek) continue; // Rennwoche: keine Extras, die Tage vor dem Rennen bleiben locker
     const sport = EXTRA_ORDER[len].find(s => !used.has(s)) || EXTRA_ORDER[len][0];
     used.add(sport);
     out[len] = { kind: 'cat', item: catalogItem(sport, len), extra: true };

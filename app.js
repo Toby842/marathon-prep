@@ -22,6 +22,7 @@ const num = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('de
 const dm = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.`; };
 const dmIso = iso => dm(isoToUtc(iso));
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtKg = kg => (kg != null ? String(kg).replace('.', ',') : '');
 const parseNum = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 const zoneText = t => { const [a, b] = paceZones(state.settings.hm, state.settings.goal)[t]; return `${fmtPace(a)}–${fmtPace(b)} /km`; };
 const currentWeek = () => weekIndexFor(Date.now());
@@ -123,7 +124,7 @@ function renderToday() {
     ${restWarning(w, state.entries, today) ? '<p class="note warn">Mehr offene Läufe als Tage übrig – mach den langen Lauf zur Priorität.</p>' : ''}
     ${hasWeight ? '' : '<button class="note action press" data-act="weight">⚖️ Gewicht für diese Woche eintragen</button>'}
     <h2>Vorschläge für heute</h2>
-    <section class="sugs">${LENGTHS.map(len => sugCard(len, sug[len], n)).join('')}</section>
+    <section class="sugs">${LENGTHS.filter(len => sug[len]).map(len => sugCard(len, sug[len], n)).join('')}</section>
     <button class="ghost press" data-choose="${n}">Anderes Workout wählen</button>
     <h2>Diese Woche</h2>
     ${entryList(weekEntries(state.entries, n))}`;
@@ -371,9 +372,9 @@ function openLog(pick, entry = null) {
           ${exercises.map((x, i) => {
             const prev = lastSet(x.ex);
             return `<div class="set">
-              <span><b>${esc(x.ex)}</b><small>${x.sets ? `${x.sets}× ${esc(x.reps)}` : ''}${prev && !x.done ? ` · zuletzt ${num(prev.kg ?? 0)} kg × ${prev.reps ?? '–'}` : ''}</small></span>
-              <input name="kg${i}" inputmode="decimal" value="${x.done?.kg != null ? String(x.done.kg).replace('.', ',') : ''}" placeholder="${prev?.kg != null ? String(prev.kg).replace('.', ',') : 'kg'}" aria-label="${esc(x.ex)} kg">
-              <input name="reps${i}" inputmode="numeric" value="${x.done?.reps ?? ''}" placeholder="${prev?.reps ?? 'Wdh'}" aria-label="${esc(x.ex)} Wiederholungen">
+              <span><b>${esc(x.ex)}</b><small>${x.sets ? `${x.sets}× ${esc(x.reps)}` : ''}${prev && entry ? ` · zuletzt ${prev.kg != null ? `${num(prev.kg)} kg × ` : ''}${prev.reps ?? '–'}` : ''}</small></span>
+              <input name="kg${i}" inputmode="decimal" value="${esc(fmtKg((entry ? x.done : prev)?.kg))}" placeholder="kg" aria-label="${esc(x.ex)} kg">
+              <input name="reps${i}" inputmode="numeric" value="${(entry ? x.done : prev)?.reps ?? ''}" placeholder="Wdh" aria-label="${esc(x.ex)} Wiederholungen">
             </div>`;
           }).join('')}</div>` : ''}
         <fieldset class="feel"><legend>Gefühl (1 = sehr leicht, 5 = sehr hart)</legend>
@@ -535,7 +536,12 @@ view.addEventListener('change', async e => {
 });
 
 sheet.addEventListener('click', e => {
-  if (e.target === sheet) return sheet.close();
+  if (e.target === sheet) {
+    // Nur Tipps auf den Hintergrund schließen, nicht Tipps in den Rand des Dialogs.
+    const r = sheet.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) sheet.close();
+    return;
+  }
   const pick = e.target.closest('[data-pick]');
   if (pick) return openLog(JSON.parse(pick.dataset.pick));
   const del = e.target.closest('[data-delweight]');
