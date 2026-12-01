@@ -1,7 +1,8 @@
 // Offline-Cache: Antwort sofort aus dem Cache, im Hintergrund aktualisieren.
-const CACHE = 'marathon-prep-v1';
+const CACHE = 'marathon-prep-v2';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'plan.js', 'paces.js', 'store.js',
+  'catalog.js', 'tally.js', 'suggest.js', 'migrate.js',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-512.png',
 ];
 

@@ -1,7 +1,8 @@
-# Marathon Plan Salzburg 2027
+# Training Salzburg 2027
 
-Offline-Trainings-App (PWA) für den Salzburg-Marathon am 23.05.2027, Ziel unter 3:30.
-31 Wochen, 4 Läufe pro Woche, ab Mo 19.10.2026.
+Offline-Trainings-App (PWA) für zwei Ziele: Salzburg-Marathon am 23.05.2027 unter 3:30 und +5 kg Muskelmasse.
+31 Wochen ab Mo 19.10.2026. Ab Woche 7 hat jede Woche ein Ziel aus Läufen (fester Mindestanteil inkl. langem Lauf),
+Rad/Schwimmen und Gym. Die App schlägt täglich ein kurzes, mittleres und langes Workout vor.
 
 **App:** https://toby842.github.io/marathon-prep/
 
@@ -19,13 +20,16 @@ Deine Einträge bleiben dabei erhalten. Sie liegen nur auf dem Handy. Ab und zu 
 
 | Datei | Zweck |
 |---|---|
-| `plan.js` | Der Trainingsplan (Daten) + Wochen-/Datumslogik |
+| `plan.js` | Lauf-Bausteine und Wochen-Ziele (Läufe/Cardio/Gym) + Wochen-/Datumslogik |
+| `catalog.js` | Rad-, Schwimm-, Gym- (je Fokus) und freie Lauf-Workouts, je kurz/mittel/lang |
+| `tally.js` | Zählt Einträge einer Woche gegen ihre Ziele |
+| `suggest.js` | Tagesvorschläge inkl. Erholungsregeln |
 | `paces.js` | Pace-Zonen aus HM-Referenzzeit und Marathon-Zielzeit |
-| `store.js` | Speichern/Laden in `localStorage`, Backup-Export/-Import |
-| `app.js` | Oberfläche: Woche, Plan, Statistik, Einstellungen |
+| `store.js` / `migrate.js` | Speichern in `localStorage`, Backup, Übernahme der Daten der alten Version, Gewichtsfortschritt |
+| `app.js` | Oberfläche: Heute, Plan, Statistik, Einstellungen |
 | `sw.js` | Service Worker für Offline-Betrieb |
 
-Den Plan ändern: Workouts in `plan.js` bearbeiten. Wenn Dateien hinzukommen, in `sw.js` die Liste `FILES` ergänzen.
+Den Plan ändern: Läufe/Ziele in `plan.js`, Rad/Schwimmen/Gym in `catalog.js` bearbeiten. Wenn Dateien hinzukommen, in `sw.js` die Liste `FILES` ergänzen.
 
 ## Entwicklung
 
